@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mohammed Musbah • Neural Interface v4.0</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Orbitron:wght@600;900&family=Share+Tech+Mono&family=Exo+2:wght@300;700;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js">
+    </script>
+    <style>
+
+        :root {
+            --primary: #00f0ff;
+            --primary-dim: rgba(0, 240, 255, 0.12);
+            --secondary: #b700ff;
+            --bg-deep: #05080f;
+            --bg-card: rgba(8, 14, 26, 0.7);
+            --glow: 0 0 50px rgba(0, 240, 255, 0.2);
+            --text: #eef2f6;
+            --radius: 20px;
+            --transition: 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        body.overclock {
+            --primary: #ff0066;
+            --primary-dim: rgba(255, 0, 102, 0.18);
+            --secondary: #ff5500;
+            --bg-deep: #0a0005;
+            --bg-card: rgba(30, 0, 12, 0.8);
+            --glow: 0 0 60px rgba(255, 0, 102, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background: var(--bg-deep);
+            color: var(--text);
+            font-family: 'Cairo', sans-serif;
+            overflow-x: hidden;
+            cursor: none;
+            transition: background 0.6s ease;
+            min-height: 100vh;
+        }
+
+        /* ==============================================================
+               CUSTOM CURSOR — NEON RING + TRAIL
+            ============================================================== */
+        #cursor-ring {
+            position: fixed;
+            width: 32px;
+            height: 32px;
+            border: 2px solid var(--primary);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 99999;
+            transform: translate(-50%, -50%);
+            transition: width 0.15s, height 0.15s, border-color 0.3s, background 0.3s;
+            background: rgba(0, 240, 255, 0.05);
+            box-shadow: 0 0 30px var(--primary), inset 0 0 20px var(--primary);
+            backdrop-filter: blur(2px);
+            display: none;
+        }
+        #cursor-ring .dot {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 6px;
+            height: 6px;
+            background: var(--primary);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 25px var(--primary);
+        }
+        .trail-particle {
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 99998;
+            background: var(--primary);
+            opacity: 0.6;
+            animation: trailFade 0.9s ease-out forwards;
+        }
+        @keyframes trailFade {
+            0% {
+                transform: scale(1);
+                opacity: 0.7;
+            }
+            100% {
+                transform: scale(0);
+                opacity: 0;
+            }
+        }
+
+        /* ==============================================================
+               THREE.JS CANVAS
+            ============================================================== */
+        #three-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* ==============================================================
+               SCROLLBAR
+            ============================================================== */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-deep);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 20px;
+            box-shadow: 0 0 30px var(--primary);
+        }
+
+        /* ==============================================================
+               GLASS + HOLO
+            ============================================================== */
+        .glass {
+            background: var(--bg-card);
+            backdrop-filter: blur(22px) saturate(1.5);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: var(--radius);
+            box-shadow: var(--glow);
+        }
+        .glass-holo {
+            background: linear-gradient(145deg, rgba(0, 240, 255, 0.05), rgba(183, 0, 255, 0.04));
+            backdrop-filter: blur(28px) saturate(1.8);
+            border: 1px solid rgba(0, 240, 255, 0.12);
+            border-radius: var(--radius);
+            box-shadow: 0 8px 50px rgba(0, 0, 0, 0.5), inset 0 0 80px rgba(0, 240, 255, 0.02);
+        }
+
+        /* ==============================================================
+               NAVBAR
+            ============================================================== */
+        .navbar-custom {
+            background: rgba(5, 8, 15, 0.8);
+            backdrop-filter: blur(28px);
+            border-bottom: 1px solid rgba(0, 240, 255, 0.08);
+            z-index: 1000;
+            padding: 12px 0;
+        }
+        .brand {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 1.2rem;
+            color: var(--primary);
+            text-shadow: 0 0 25px var(--primary);
+            letter-spacing: 2px;
+        }
+        .brand i {
+            margin-left: 10px;
+        }
+
+        .btn-neon {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            padding: 8px 24px;
+            border-radius: 8px;
+            transition: all 0.3s;
+            box-shadow: 0 0 20px var(--primary-dim);
+            font-size: 0.75rem;
+            letter-spacing: 1.5px;
+        }
+        .btn-neon:hover {
+            background: var(--primary);
+            color: #000;
+            box-shadow: 0 0 60px var(--primary);
+            transform: scale(1.06);
+        }
+
+        /* ==============================================================
+               HERO — 3D TITLE + GLITCH
+            ============================================================== */
+        .hero {
+            position: relative;
+            z-index: 2;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding: 130px 0 80px;
+        }
+
+        .hero-badge {
+            font-family: 'Share Tech Mono', monospace;
+            color: var(--primary);
+            font-size: 0.8rem;
+            letter-spacing: 4px;
+            background: rgba(0, 240, 255, 0.05);
+            padding: 6px 22px;
+            border-radius: 40px;
+            border: 1px solid rgba(0, 240, 255, 0.1);
+            display: inline-block;
+            margin-bottom: 20px;
+            backdrop-filter: blur(4px);
+        }
+
+        .hero-title {
+            font-family: 'Exo 2', sans-serif;
+            font-weight: 900;
+            font-size: 4.8rem;
+            line-height: 1.05;
+            text-shadow: 0 0 50px var(--primary-dim);
+        }
+        .hero-title .highlight {
+            color: var(--primary);
+            position: relative;
+            display: inline-block;
+        }
+        .hero-title .highlight::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: 6px;
+            width: 100%;
+            height: 5px;
+            background: var(--primary);
+            box-shadow: 0 0 40px var(--primary);
+            border-radius: 6px;
+            animation: underlinePulse 2.2s ease-in-out infinite;
+        }
+        @keyframes underlinePulse {
+            0%,
+            100% {
+                opacity: 0.3;
+                transform: scaleX(0.7);
+            }
+            50% {
+                opacity: 1;
+                transform: scaleX(1);
+            }
+        }
+
+        .hero-sub {
+            font-size: 1.35rem;
+            font-weight: 300;
+            color: rgba(255, 255, 255, 0.6);
+            max-width: 640px;
+            margin: 20px auto 35px;
+            font-family: 'Exo 2', sans-serif;
+            letter-spacing: 0.5px;
+        }
+        .hero-sub .cursor-blink {
+            display: inline-block;
+            width: 3px;
+            height: 1.3em;
+            background: var(--primary);
+            margin-right: 5px;
+            vertical-align: text-bottom;
+            animation: blink 1s step-end infinite;
+        }
+        @keyframes blink {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0;
+            }
+        }
+
+        /* ==============================================================
+               GLITCH LAYERS
+            ============================================================== */
+        .glitch-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+        .glitch-wrapper .glitch-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            color: var(--primary);
+            opacity: 0.35;
+            pointer-events: none;
+            mix-blend-mode: screen;
+        }
+        .glitch-wrapper .glitch-layer:nth-child(2) {
+            transform: translate(4px, -3px);
+            color: #ff00c8;
+            opacity: 0.25;
+        }
+        .glitch-wrapper .glitch-layer:nth-child(3) {
+            transform: translate(-5px, 4px);
+            color: #00e5ff;
+            opacity: 0.2;
+        }
+
+        /* ==============================================================
+               PROJECT CARDS — HOLO + TILT
+            ============================================================== */
+        .project-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: var(--radius);
+            padding: 32px 26px;
+            transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+            position: relative;
+            overflow: hidden;
+            height: 100%;
+            cursor: none;
+        }
+        .project-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(0, 240, 255, 0.05), transparent 60%);
+            opacity: 0;
+            transition: opacity 0.5s;
+            pointer-events: none;
+        }
+        .project-card:hover::before {
+            opacity: 1;
+        }
+        .project-card:hover {
+            transform: translateY(-12px) scale(1.03);
+            border-color: var(--primary);
+            box-shadow: 0 25px 70px var(--primary-dim), var(--glow);
+        }
+        .project-card .card-icon {
+            font-size: 2.8rem;
+            color: var(--primary);
+            margin-bottom: 14px;
+        }
+        .project-card .card-spec {
+            font-family: 'Share Tech Mono', monospace;
+            color: var(--primary);
+            font-size: 0.7rem;
+            letter-spacing: 2px;
+            opacity: 0.6;
+        }
+        .project-card .tech-tag {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px dashed var(--primary);
+            color: var(--primary);
+            padding: 4px 16px;
+            font-size: 0.7rem;
+            font-family: 'Share Tech Mono', monospace;
+            border-radius: 30px;
+            display: inline-block;
+        }
+
+        /* ==============================================================
+               SKILL ICONS — FLOATING 3D
+            ============================================================== */
+        .skill-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 80px;
+            height: 80px;
+            border-radius: 20px;
+            background: var(--bg-card);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            font-size: 2.6rem;
+            color: var(--primary);
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+            cursor: none;
+            box-shadow: 0 6px 30px rgba(0, 0, 0, 0.4);
+            transform-style: preserve-3d;
+        }
+        .skill-icon:hover {
+            transform: translateY(-12px) rotateY(10deg) scale(1.12);
+            border-color: var(--primary);
+            box-shadow: 0 0 70px var(--primary-dim);
+            color: #fff;
+        }
+
+        /* ==============================================================
+               CONTACT — HOLO FORM
+            ============================================================== */
+        .form-glass input,
+        .form-glass textarea {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            color: #fff;
+            border-radius: 14px;
+            padding: 16px 20px;
+            transition: all 0.4s;
+            backdrop-filter: blur(8px);
+            font-family: 'Cairo', sans-serif;
+        }
+        .form-glass input:focus,
+        .form-glass textarea:focus {
+            background: rgba(0, 240, 255, 0.04);
+            border-color: var(--primary);
+            box-shadow: 0 0 40px var(--primary-dim);
+            outline: none;
+            color: #fff;
+        }
+        .form-glass input::placeholder,
+        .form-glass textarea::placeholder {
+            color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* ==============================================================
+               FOOTER
+            ============================================================== */
+        .footer {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.15);
+            border-top: 1px solid rgba(255, 255, 255, 0.02);
+            padding: 35px 0;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* ==============================================================
+               REVEAL
+            ============================================================== */
+        .reveal {
+            opacity: 0;
+            transform: translateY(60px) scale(0.95);
+            transition: all 0.9s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* ==============================================================
+               RESPONSIVE
+            ============================================================== */
+        @media (max-width: 768px) {
+            .hero-title {
+                font-size: 2.8rem;
+            }
+            .hero-sub {
+                font-size: 1rem;
+            }
+            .project-card {
+                padding: 24px 18px;
+            }
+            #cursor-ring {
+                display: none !important;
+            }
+            body {
+                cursor: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================================
+    CURSOR RING
+    ============================================================ -->
+    <div id="cursor-ring" style="display:none;">
+        <div class="dot"></div>
+    </div>
+
+    <!-- ============================================================
+    THREE.JS BACKGROUND
+    ============================================================ -->
+    <div id="three-canvas"></div>
+
+    <!-- ============================================================
+    NAVBAR
+    ============================================================ -->
+    <nav class="navbar navbar-expand-lg fixed-top navbar-custom">
+        <div class="container">
+            <a class="navbar-brand brand" href="#">
+                <i class="fa-solid fa-microchip"></i>MUSBAH.ENGINEERING
+            </a>
+            <div class="ms-auto d-flex align-items-center gap-3">
+                <button class="btn-neon" id="overclockBtn">
+                    <i class="fa-solid fa-bolt me-1"></i> <span id="btnText">OVERCLOCK</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ============================================================
+    HERO
+    ============================================================ -->
+    <section class="hero" id="home">
+        <div class="container text-center">
+            <div class="hero-badge">
+                <i class="fa-regular fa-circle-dot me-2"></i> NEURAL_INTERFACE :: v4.0
+            </div>
+
+            <h1 class="hero-title">
+                <span class="glitch-wrapper">
+                    <span>مرحباً، أنا</span>
+                    <span class="glitch-layer">مرحباً، أنا</span>
+                    <span class="glitch-layer">مرحباً، أنا</span>
+                </span>
+                <br />
+                <span class="highlight glitch-wrapper">
+                    <span>محمد مصباح</span>
+                    <span class="glitch-layer">محمد مصباح</span>
+                    <span class="glitch-layer">محمد مصباح</span>
+                </span>
+            </h1>
+
+            <p class="hero-sub" id="typing-text">
+                <span id="typed"></span><span class="cursor-blink"></span>
+            </p>
+
+            <div class="d-flex flex-wrap justify-content-center gap-3">
+                <a href="#projects" class="btn-neon px-5 py-3" style="font-size:0.9rem;">
+                    <i class="fa-solid fa-diagram-project me-2"></i>استكشاف المشاريع
+                </a>
+                <a href="#contact" class="btn-neon px-5 py-3" style="font-size:0.9rem; background:var(--primary); color:#000; border-color:var(--primary);">
+                    <i class="fa-regular fa-paper-plane me-2"></i>تواصل معي
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================
+    PROJECTS
+    ============================================================ -->
+    <section id="projects" style="padding: 60px 0;">
+        <div class="container">
+            <!-- العنوان الرئيسي للقسم -->
+            <div class="text-center mb-5">
+                <span class="hero-badge"><i class="fa-regular fa-folder-open me-2"></i>PORTFOLIO</span>
+                <h2 class="fw-bold mt-3" style="font-family:'Exo 2',sans-serif; font-size:2.8rem;">
+                    أبرز المشاريع الهندسية <span style="color:var(--primary);">⏣</span>
+                </h2>
+            </div>
+
+            <!-- شبكة المشاريع -->
+            <div class="row g-4">
+
+                <!-- المشروع الأول: متجر العطور (Django) -->
+                <div class="col-md-4 reveal">
+                    <div class="project-card" data-category="backend">
+                        <div class="card-icon"><i class="fa-solid fa-bag-shopping"></i></div>
+                        <div class="card-spec mb-2">> PROJECT_01 // WEB_APP</div>
+                        <h4 class="fw-bold text-white mb-2">Perfume Pro E-Commerce</h4>
+                        <p class="text-secondary small" style="opacity:0.8;">
+                            منصة تجارة إلكترونية متكاملة بـ Django لتصفح وشراء العطور، مع إدارة كاملة لقواعد البيانات واللوحة الخلفية واستضافة سحابية.
+                        </p>
+                        <!-- التقنيات المستخدمة -->
+                        <div class="d-flex flex-wrap gap-2 my-3">
+                            <span class="tech-tag">Python</span>
+                            <span class="tech-tag">Django</span>
+                            <span class="tech-tag">Bootstrap 5</span>
+                        </div>
+                        <!-- روابط المشروع -->
+                        <div class="d-flex gap-2 pt-2 border-top border-secondary border-opacity-10">
+                            <a href="https://github.com/YOUR_GITHUB_USERNAME/YOUR_REPO" target="_blank" class="btn-neon py-1 px-3" style="font-size:0.75rem;">
+                                <i class="fa-brands fa-github me-1"></i> Code
+                            </a>
+                            <a href="https://perfumepro.pythonanywhere.com/" target="_blank" class="btn-neon py-1 px-3" style="font-size:0.75rem; background:var(--primary); color:#000;">
+                                <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Demo
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- المشروع الثاني: تطبيق الأتمتة وتنظيم الملفات (Python + C#) -->
+                <div class="col-md-4 reveal">
+                    <div class="project-card" data-category="automation">
+                        <div class="card-icon"><i class="fa-solid fa-robot"></i></div>
+                        <div class="card-spec mb-2">> PROJECT_02 // AUTOMATION</div>
+                        <h4 class="fw-bold text-white mb-2">Desktop File Automation</h4>
+                        <p class="text-secondary small" style="opacity:0.8;">
+                            تطبيق لسطح المكتب يدمج بين واجهات C# وسكربتات Python الخلفية لتنظيم وأتمتة ترتيب الملفات والأفلام في مجلدات مخصصة بذكاء.
+                        </p>
+                        <!-- التقنيات المستخدمة -->
+                        <div class="d-flex flex-wrap gap-2 my-3">
+                            <span class="tech-tag">Python</span>
+                            <span class="tech-tag">C# WPF</span>
+                            <span class="tech-tag">Automation</span>
+                        </div>
+                        <!-- روابط المشروع -->
+                        <div class="d-flex gap-2 pt-2 border-top border-secondary border-opacity-10">
+                            <a href="https://github.com/YOUR_GITHUB_USERNAME/YOUR_REPO" target="_blank" class="btn-neon py-1 px-3" style="font-size:0.75rem;">
+                                <i class="fa-brands fa-github me-1"></i> Code
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- المشروع الثالث: المحاكاة والألعاب (Godot 3D) -->
+                <div class="col-md-4 reveal">
+                    <div class="project-card" data-category="interactive">
+                        <div class="card-icon"><i class="fa-solid fa-cubes"></i></div>
+                        <div class="card-spec mb-2">> PROJECT_03 // SIMULATION</div>
+                        <h4 class="fw-bold text-white mb-2">3D Interactive Environments</h4>
+                        <p class="text-secondary small" style="opacity:0.8;">
+                            تطوير بيئات ثلاثية الأبعاد ونظم تحكم تفاعلية للعب والشخصيات باستخدام محرك Godot ولغة C#.
+                        </p>
+                        <!-- التقنيات المستخدمة -->
+                        <div class="d-flex flex-wrap gap-2 my-3">
+                            <span class="tech-tag">Godot Engine</span>
+                            <span class="tech-tag">C# Scripting</span>
+                            <span class="tech-tag">3D Physics</span>
+                        </div>
+                        <!-- روابط المشروع -->
+                        <div class="d-flex gap-2 pt-2 border-top border-secondary border-opacity-10">
+                            <a href="https://github.com/YOUR_GITHUB_USERNAME/YOUR_REPO" target="_blank" class="btn-neon py-1 px-3" style="font-size:0.75rem;">
+                                <i class="fa-brands fa-github me-1"></i> Code
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================
+    SKILLS
+    ============================================================ -->
+    <section id="skills" style="padding:40px 0 80px;">
+        <div class="container">
+            <div class="text-center mb-5">
+                <span class="hero-badge"><i class="fa-regular fa-brain me-2"></i>STACK</span>
+                <h2 class="fw-bold mt-3" style="font-family:'Exo 2',sans-serif; font-size:2.4rem;">
+                    الأدوات والتقنيات <span style="color:var(--primary);">⏣</span>
+                </h2>
+            </div>
+            <div class="d-flex flex-wrap justify-content-center gap-4">
+                <!-- Python -->
+                <div class="skill-icon reveal" title="Python"><i class="fa-brands fa-python"></i></div>
+                <!-- C# -->
+                <div class="skill-icon reveal" title="C# / Godot"><i class="fa-solid fa-code"></i></div>
+                <!-- Database / SQL -->
+                <div class="skill-icon reveal" title="Databases / SQL"><i class="fa-solid fa-database"></i></div>
+                <!-- Git -->
+                <div class="skill-icon reveal" title="Git & GitHub"><i class="fa-brands fa-git-alt"></i></div>
+                <!-- Hardware / Microchip -->
+                <div class="skill-icon reveal" title="Hardware Systems"><i class="fa-solid fa-microchip"></i></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================
+    CONTACT
+    ============================================================ -->
+    <section id="contact">
+        <div class="container">
+            <div class="glass-holo p-5" style="max-width:720px; margin:0 auto;">
+                <div class="text-center mb-4">
+                    <span class="hero-badge"><i class="fa-regular fa-message me-2"></i>CONTACT</span>
+                    <h3 class="fw-bold mt-3" style="font-family:'Exo 2',sans-serif;">لنبتكر معاً</h3>
+                </div>
+                <form class="form-glass" id="contactForm">
+                    <div class="mb-3">
+                        <input type="text" class="form-control" placeholder="الاسم الكامل" required />
+                    </div>
+                    <div class="mb-3">
+                        <input type="email" class="form-control" placeholder="البريد الإلكتروني" required />
+                    </div>
+                    <div class="mb-3">
+                        <textarea class="form-control" rows="4" placeholder="رسالتك ..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn-neon w-100 py-3" style="font-size:1rem; background:var(--primary); color:#000; border-color:var(--primary);">
+                        <i class="fa-regular fa-paper-plane me-2"></i>إرسال
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================
+    FOOTER
+    ============================================================ -->
+    <footer class="footer">
+        <div class="container">
+            <span>SYSTEM ENGINE: MOHAMMED MISBAH // CORE_2026</span>
+            <span class="mx-2">·</span>
+            <span><i class="fa-regular fa-copyright"></i> Neural Interface v4.0</span>
+        </div>
+    </footer>
+
+    <!-- ============================================================
+    JAVASCRIPT — 3D + INTERACTIONS
+    ============================================================ -->
+    <script>
+        (function() {
+            'use strict';
+
+            // ----------------------------------------------------------------
+            // 1. THREE.JS — TORUS KNOT + GALAXY + GRID
+            // ----------------------------------------------------------------
+            const container = document.getElementById('three-canvas');
+            const scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x05080f, 0.025);
+
+            const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 1, 16);
+
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setClearColor(0x05080f, 0);
+            container.appendChild(renderer.domElement);
+
+            // ---- Lights ----
+            const ambient = new THREE.AmbientLight(0x222244, 0.4);
+            scene.add(ambient);
+            const dirLight = new THREE.DirectionalLight(0x00f0ff, 0.8);
+            dirLight.position.set(2, 5, 3);
+            scene.add(dirLight);
+            const backLight = new THREE.PointLight(0xb700ff, 0.6);
+            backLight.position.set(-3, -1, -5);
+            scene.add(backLight);
+
+            // ---- Grid Floor (holographic) ----
+            const gridHelper = new THREE.GridHelper(22, 30, 0x00f0ff, 0x00f0ff);
+            gridHelper.position.y = -4.5;
+            gridHelper.material.transparent = true;
+            gridHelper.material.opacity = 0.12;
+            scene.add(gridHelper);
+
+            // ---- Torus Knot (main object) ----
+            const knotGeo = new THREE.TorusKnotGeometry(1.4, 0.5, 140, 16);
+            const knotMat = new THREE.MeshPhysicalMaterial({
+                color: 0x00f0ff,
+                emissive: 0x00f0ff,
+                emissiveIntensity: 0.15,
+                metalness: 0.8,
+                roughness: 0.25,
+                wireframe: false,
+                transparent: true,
+                opacity: 0.6,
+                clearcoat: 0.4,
+                clearcoatRoughness: 0.2,
+                envMapIntensity: 1.2,
+            });
+            const knot = new THREE.Mesh(knotGeo, knotMat);
+            knot.position.y = 0.6;
+            scene.add(knot);
+
+            // ---- Inner glow wireframe ----
+            const wireKnot = new THREE.Mesh(
+                new THREE.TorusKnotGeometry(1.45, 0.55, 120, 12),
+                new THREE.MeshBasicMaterial({
+                    color: 0x7000ff,
+                    wireframe: true,
+                    transparent: true,
+                    opacity: 0.15,
+                })
+            );
+            wireKnot.position.y = 0.6;
+            scene.add(wireKnot);
+
+            // ---- Particles (starfield) ----
+            const starCount = 2200;
+            const starPos = new Float32Array(starCount * 3);
+            const starSizes = new Float32Array(starCount);
+            for (let i = 0; i < starCount; i++) {
+                const r = 6 + Math.random() * 10;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+                starPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta) * 0.6;
+                starPos[i * 3 + 2] = r * Math.cos(phi);
+                starSizes[i] = 0.04 + Math.random() * 0.12;
+            }
+            const starGeo = new THREE.BufferGeometry();
+            starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+            starGeo.setAttribute('size', new THREE.BufferAttribute(starSizes, 1));
+
+            const starMat = new THREE.PointsMaterial({
+                color: 0x88ccff,
+                size: 0.08,
+                transparent: true,
+                opacity: 0.7,
+                blending: THREE.AdditiveBlending,
+                sizeAttenuation: true,
+            });
+            const stars = new THREE.Points(starGeo, starMat);
+            scene.add(stars);
+
+            // ---- Glow rings (decorative) ----
+            const ringGeo = new THREE.TorusGeometry(2.2, 0.02, 32, 60);
+            const ringMat = new THREE.MeshBasicMaterial({
+                color: 0x00f0ff,
+                transparent: true,
+                opacity: 0.08,
+                side: THREE.DoubleSide,
+            });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.position.y = 0.6;
+            ring.rotation.x = Math.PI / 2.2;
+            scene.add(ring);
+
+            const ring2 = ring.clone();
+            ring2.material = ringMat.clone();
+            ring2.material.opacity = 0.05;
+            ring2.scale.set(1.6, 1.6, 1.6);
+            ring2.rotation.x = -0.8;
+            scene.add(ring2);
+
+            // ---- Mouse tracking ----
+            let mouseX = 0,
+                mouseY = 0;
+            let targetX = 0,
+                targetY = 0;
+
+            document.addEventListener('mousemove', (e) => {
+                mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+                mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
+            });
+
+            // ---- Resize ----
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            // ---- Overclock state ----
+            let isOverclocked = false;
+
+            // ---- Animation loop ----
+            function animate() {
+                requestAnimationFrame(animate);
+
+                targetX += (mouseX - targetX) * 0.03;
+                targetY += (mouseY - targetY) * 0.03;
+
+                const speed = isOverclocked ? 0.025 : 0.012;
+
+                knot.rotation.x += speed * 0.3;
+                knot.rotation.y += speed * 0.7;
+                wireKnot.rotation.x = knot.rotation.x;
+                wireKnot.rotation.y = knot.rotation.y;
+
+                ring.rotation.z += speed * 0.2;
+                ring2.rotation.z += speed * 0.15;
+
+                stars.rotation.y += speed * 0.04;
+
+                // Camera follow mouse
+                camera.position.x += (targetX * 1.8 - camera.position.x) * 0.006;
+                camera.position.y += (targetY * 1.2 - camera.position.y) * 0.006;
+                camera.lookAt(0, 0.6, 0);
+
+                // Update colors based on overclock
+                const col = isOverclocked ? 0xff0066 : 0x00f0ff;
+                knotMat.color.setHex(col);
+                knotMat.emissive.setHex(col);
+                ringMat.color.setHex(col);
+                ring2.material.color.setHex(col);
+                gridHelper.material.color.setHex(col);
+
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            // Expose overclock
+            window.__threeOverclock = (val) => { isOverclocked = val; };
+
+            // ----------------------------------------------------------------
+            // 2. CUSTOM CURSOR + TRAIL
+            // ----------------------------------------------------------------
+            const ringCursor = document.getElementById('cursor-ring');
+            const dot = ringCursor.querySelector('.dot');
+            let cursorX = 0,
+                cursorY = 0;
+
+            if (window.innerWidth > 768) {
+                ringCursor.style.display = 'block';
+            }
+
+            document.addEventListener('mousemove', (e) => {
+                cursorX = e.clientX;
+                cursorY = e.clientY;
+                if (ringCursor.style.display !== 'none') {
+                    ringCursor.style.left = cursorX + 'px';
+                    ringCursor.style.top = cursorY + 'px';
+                }
+                // Trail
+                const trail = document.createElement('div');
+                trail.className = 'trail-particle';
+                const size = 4 + Math.random() * 8;
+                trail.style.cssText = `
+                            width:${size}px; height:${size}px;
+                            left:${cursorX - size/2}px; top:${cursorY - size/2}px;
+                            background: var(--primary);
+                        `;
+                document.body.appendChild(trail);
+                setTimeout(() => trail.remove(), 900);
+            });
+
+            // Hover effects
+            document.querySelectorAll('a, button, .project-card, .skill-icon, .btn-neon, input, textarea').forEach(el => {
+                el.addEventListener('mouseenter', () => {
+                    ringCursor.style.width = '50px';
+                    ringCursor.style.height = '50px';
+                    ringCursor.style.borderColor = '#ff00aa';
+                    ringCursor.style.background = 'rgba(255,0,170,0.1)';
+                    dot.style.background = '#ff00aa';
+                });
+                el.addEventListener('mouseleave', () => {
+                    ringCursor.style.width = '32px';
+                    ringCursor.style.height = '32px';
+                    ringCursor.style.borderColor = 'var(--primary)';
+                    ringCursor.style.background = 'rgba(0,240,255,0.05)';
+                    dot.style.background = 'var(--primary)';
+                });
+            });
+
+            // ----------------------------------------------------------------
+            // 3. TYPING EFFECT
+            // ----------------------------------------------------------------
+            const typedEl = document.getElementById('typed');
+            const phrases = [
+                'مهندس اتصالات وحاسبات',
+                'Full‑Stack Architect',
+                'Hardware‑Software Integrator',
+                'Python · C# · Embedded',
+                'Neural Interface v4.0'
+            ];
+            let pIdx = 0,
+                cIdx = 0,
+                del = false;
+            let speed = 80;
+
+            function type() {
+                const cur = phrases[pIdx];
+                if (del) {
+                    typedEl.textContent = cur.substring(0, cIdx - 1);
+                    cIdx--;
+                    speed = 35;
+                } else {
+                    typedEl.textContent = cur.substring(0, cIdx + 1);
+                    cIdx++;
+                    speed = 60 + Math.random() * 40;
+                }
+                if (!del && cIdx === cur.length) {
+                    del = true;
+                    speed = 2000;
+                } else if (del && cIdx === 0) {
+                    del = false;
+                    pIdx = (pIdx + 1) % phrases.length;
+                    speed = 350;
+                }
+                setTimeout(type, speed);
+            }
+            type();
+
+            // ----------------------------------------------------------------
+            // 4. OVERCLOCK TOGGLE
+            // ----------------------------------------------------------------
+            const overBtn = document.getElementById('overclockBtn');
+            const btnText = document.getElementById('btnText');
+
+            overBtn.addEventListener('click', () => {
+                document.body.classList.toggle('overclock');
+                const active = document.body.classList.contains('overclock');
+                btnText.textContent = active ? '⚡ OVERCLOCKED!' : 'OVERCLOCK';
+                if (window.__threeOverclock) window.__threeOverclock(active);
+                playClick();
+
+                ringCursor.style.borderColor = active ? '#ff0066' : 'var(--primary)';
+                dot.style.background = active ? '#ff0066' : 'var(--primary)';
+            });
+
+            // ----------------------------------------------------------------
+            // 5. WEB AUDIO
+            // ----------------------------------------------------------------
+            let audioCtx = null;
+
+            function getCtx() {
+                if (!audioCtx) audioCtx = new(window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                return audioCtx;
+            }
+
+            function playBeep(freq = 500) {
+                try {
+                    const ctx = getCtx();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                    gain.gain.setValueAtTime(0.03, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.06);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.06);
+                } catch (_) {}
+            }
+
+            function playClick() {
+                try {
+                    const ctx = getCtx();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, ctx.currentTime);
+                    gain.gain.setValueAtTime(0.07, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.1);
+                } catch (_) {}
+            }
+
+            document.querySelectorAll('a, button, .project-card, .skill-icon, .btn-neon').forEach(el => {
+                el.addEventListener('mouseenter', () => playBeep(400 + Math.random() * 350));
+            });
+
+            // ----------------------------------------------------------------
+            // 6. SCROLL REVEAL
+            // ----------------------------------------------------------------
+            const revealEls = document.querySelectorAll('.reveal');
+            const obs = new IntersectionObserver((entries) => {
+                entries.forEach(e => {
+                    if (e.isIntersecting) e.target.classList.add('visible');
+                });
+            }, { threshold: 0.15, rootMargin: '0px 0px -30px 0px' });
+            revealEls.forEach(el => obs.observe(el));
+
+            // ----------------------------------------------------------------
+            // 7. 3D TILT CARDS
+            // ----------------------------------------------------------------
+            document.querySelectorAll('.project-card').forEach(card => {
+                card.addEventListener('mousemove', (e) => {
+                    const rect = card.getBoundingClientRect();
+                    const x = (e.clientX - rect.left) / rect.width - 0.5;
+                    const y = (e.clientY - rect.top) / rect.height - 0.5;
+                    card.style.transform =
+                        `perspective(900px) rotateY(${x*10}deg) rotateX(${-y*10}deg) translateY(-12px) scale(1.03)`;
+                    card.style.setProperty('--mx', (x + 0.5) * 100 + '%');
+                    card.style.setProperty('--my', (y + 0.5) * 100 + '%');
+                });
+                card.addEventListener('mouseleave', () => {
+                    card.style.transform = '';
+                });
+            });
+
+            // ----------------------------------------------------------------
+            // 8. CONTACT FORM
+            // ----------------------------------------------------------------
+            document.getElementById('contactForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                playClick();
+                const btn = e.target.querySelector('button[type="submit"]');
+                const orig = btn.innerHTML;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> جاري الإرسال ...';
+                setTimeout(() => {
+                    btn.innerHTML = '<i class="fa-regular fa-circle-check me-2"></i> تم الإرسال!';
+                    setTimeout(() => {
+                        btn.innerHTML = orig;
+                        e.target.reset();
+                    }, 2000);
+                }, 1200);
+            });
+
+            // ----------------------------------------------------------------
+            // 9. KEYBOARD SHORTCUT: O
+            // ----------------------------------------------------------------
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'o' || e.key === 'O') overBtn.click();
+            });
+
+            console.log('🧠 Neural Interface v4.0 — loaded');
+            console.log('🔥 Press "O" for OVERCLOCK');
+        })();
+    </script>
+</body>
+</html>
